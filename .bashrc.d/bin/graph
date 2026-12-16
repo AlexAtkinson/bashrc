@@ -1,0 +1,13 @@
+#!/bin/bash
+# Graph CLI wrapper - uses venv if available for plotly support
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+VENV_PYTHON="$SCRIPT_DIR/.venv/bin/python3"
+PYTHON="${VENV_PYTHON}"
+
+# Fall back to system python3 if venv doesn't exist
+if [[ ! -f "$VENV_PYTHON" ]]; then
+    PYTHON="python3"
+fi
+
+exec "$PYTHON" "$SCRIPT_DIR/graph.py" "$@"
