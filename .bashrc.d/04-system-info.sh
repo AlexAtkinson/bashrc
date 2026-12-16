@@ -247,6 +247,71 @@ _check_system_report() {
 }
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Comprehensive System Information
+# Outputs detailed system info including OS, kernel, desktop
+# environment, hardware, and version information
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+__sysinfo() {
+  local os_distro os_version os_pretty_name kernel_release kernel_version
+  local desktop_env cpu_info memory_gb arch gpu uptime hostname
+  
+  os_distro=$(awk -F= '$1=="NAME" { gsub(/"/,"",$2); print $2 }' /etc/*-release)
+  os_version=$(awk -F= '$1=="VERSION_ID" { gsub(/"/,"",$2); print $2 }' /etc/*-release)
+  os_pretty_name=$(awk -F= '$1=="PRETTY_NAME" { gsub(/"/,"",$2); print $2 }' /etc/*-release)
+  
+  kernel_release=$(uname -r)
+  kernel_version=$(uname -v | awk '{print $(NF-1) " " $NF}')
+  
+  if command -v plasmashell >/dev/null 2>&1; then
+    desktop_env="KDE Plasma"
+  elif command -v gnome-shell >/dev/null 2>&1; then
+    desktop_env="GNOME"
+  elif command -v xfce4-session >/dev/null 2>&1; then
+    desktop_env="Xfce"
+  else
+    desktop_env="${DESKTOP_SESSION:-Unknown/CLI}"
+  fi
+  
+  cpu_info=$(_check_cpu)
+  
+  memory_gb=$(_check_memory_total_available_gb)
+  
+  case $(uname -m) in
+    arm64|aarch64) arch="ARM64"          ;;
+    armhf|armv7*)  arch="ARM32_COMPAT"   ;;
+    armv8*)        arch="ARM64_COMPAT"   ;;
+    i*86*)         arch="x86"            ;;
+    amd64|x86_64*) arch="x64"            ;;
+    *)             arch="unknown"        ;;
+  esac
+  
+  gpu=$(_check_gpu 2>/dev/null || echo "Not detected")
+  uptime=$(uptime -p 2>/dev/null || echo "N/A")
+  hostname=$(hostname)
+  
+  printf '\n'
+  printf '%s\n' "╔════════════════════════════════════════════════════════╗"
+  printf '%s\n' "║              SYSTEM INFORMATION                        ║"
+  printf '%s\n' "╚════════════════════════════════════════════════════════╝"
+  printf '\n'
+  printf '%-20s %s\n' "Hostname:" "$hostname"
+  printf '%-20s %s\n' "OS Distro:" "$os_distro"
+  printf '%-20s %s\n' "OS Version:" "$os_version"
+  printf '%-20s %s\n' "Pretty Name:" "$os_pretty_name"
+  printf '%-20s %s\n' "Kernel Release:" "$kernel_release"
+  printf '%-20s %s\n' "Kernel Version:" "$kernel_version"
+  printf '%-20s %s\n' "Desktop Env:" "$desktop_env"
+  printf '\n'
+  printf '%-20s %s\n' "Architecture:" "$arch"
+  printf '%-20s %s\n' "CPU:" "$cpu_info"
+  printf '%-20s %s GB\n' "Memory:" "$memory_gb"
+  printf '%-20s %s\n' "GPU:" "$gpu"
+  printf '\n'
+  printf '%-20s %s\n' "Uptime:" "$uptime"
+  printf '\n'
+}
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Report Longest IANA TLDs
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 _check_longest_iana_urls() {
