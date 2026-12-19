@@ -27,31 +27,25 @@
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # System Update
 # Dependencies:
-#  - git
 #  - GIT_USERDIR (assured by 00-init.sh)
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-#alias __system_update='source <(curl -s https://gist.githubusercontent.com/AlexAtkinson/27b12f4dfda31b1b74fcab3fc9a6d192/raw/init.sh)'
 function __system_update() {
-  local TASK OWD
-  OWD=$(pwd)
-  TASK="Update system setup from workstation_setup repository"; et
-  if [[ ! -d "$GIT_USERDIR" ]]; then
-    TASK="Create directory $GIT_USERDIR"
-    mkdir -p "$GIT_USERDIR"; rc 0
+  local TASK repo_dir
+  if [[ -z "${GIT_USERDIR:-}" ]]; then
+    echo "Cannot update the system: GIT_USERDIR is not set." >&2
+    return 1
   fi
-  cd "$GIT_USERDIR" || { echo "Failed to change directory to $GIT_USERDIR"; exit 1; }
-  if  [[ ! -d "$GIT_USERDIR/workstation_setup" ]]; then
-    TASK="Clone workstation_setup repository"; et
-    git clone git@github.com:AlexAtkinson/workstation_setup.git; rc 0
+  repo_dir="$GIT_USERDIR/workstation_setup"
+  if [[ ! -d "$repo_dir/.git" && ! -f "$repo_dir/.git" ]]; then
+    echo "Cannot update the system: workstation_setup is not cloned at $repo_dir. Clone it first." >&2
+    return 1
   fi
-  TASK="Change directory to workstation_setup and run setup.sh"
-  # shellcheck disable=SC2164
-  cd workstation_setup; rc 0
-  git pull; rc 0
-  ./setup.sh
-  TASK="Return to $OWD"
-  # shellcheck disable=SC2164
-  cd "$OWD"; rc 0
+  if [[ ! -x "$repo_dir/setup.sh" ]]; then
+    echo "Cannot update the system: $repo_dir/setup.sh is missing or not executable." >&2
+    return 1
+  fi
+  TASK="Run system setup from local workstation_setup repository"; et
+  (cd "$repo_dir" && ./setup.sh)
 }
 
 alias __update_system='__system_update'                                            # Alias for __system_update

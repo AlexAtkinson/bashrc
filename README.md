@@ -43,6 +43,11 @@ A one-time setup script must be run after cloning. This script installs the nece
 
 ## Usage
 
+`__update_system` runs `setup.sh` from the existing
+`$GIT_USERDIR/workstation_setup` checkout without cloning or pulling it. Clone
+the repository first if it is missing, and pull it yourself when updates are
+desired. Setup may still access the network to install and update software.
+
 These files are intended to be sourced by the native user rc file. Example implementation in ~/.bashrc:
 
 ```bash

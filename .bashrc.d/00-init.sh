@@ -355,15 +355,25 @@ source "$HOME/.bashrc.d/00-VARS.sh"
 
 if [[ -z ${GIT_USERNAME+x} ]]; then
   loggerx NOTICE "Variable 'GIT_USERNAME' not found. Adding it to 00-VARS.sh."
-  read -rp "Press [ENTER] to use '$USER', or enter a new value: " GIT_USERNAME
-  # If GIT_USERNAME is blank, use USER
-  [[ -z "$GIT_USERNAME" ]] && GIT_USERNAME="$USER"
-  echo "export GIT_USERNAME='$GIT_USERNAME'" >> "$HOME/.bashrc.d/00-VARS.sh"
-  export GIT_USERNAME="$GIT_USERNAME"
+  # No default: the login user is often not the Git hosting username.
+  while :; do
+    if ! read -rp "Enter your Git hosting username (Ctrl-D to skip until next shell): " GIT_USERNAME; then
+      echo
+      loggerx WARNING "GIT_USERNAME not set. You will be asked again in the next shell."
+      unset GIT_USERNAME
+      break
+    fi
+    [[ -n "$GIT_USERNAME" ]] && break
+    loggerx WARNING "GIT_USERNAME is required."
+  done
+  if [[ -n "${GIT_USERNAME:-}" ]]; then
+    echo "export GIT_USERNAME='$GIT_USERNAME'" >> "$HOME/.bashrc.d/00-VARS.sh"
+    export GIT_USERNAME="$GIT_USERNAME"
+  fi
 fi
 
 # Don't clobber GIT_DIR
-if [[ -z ${GIT_USERDIR+x} ]]; then
+if [[ -z ${GIT_USERDIR+x} && -n "${GIT_USERNAME:-}" ]]; then
   loggerx NOTICE "Variable 'GIT_USERDIR' not found. Adding it to 00-VARS.sh."
   read -rp "Press [ENTER] to use '$HOME/git/$GIT_USERNAME', or enter a new value: " GIT_USERDIR
   # If GIT_USERDIR is blank, use default
@@ -389,10 +399,10 @@ fi
 __directory_assurance() {
   local DIRS=(
     "$HOME/.iptables"
-    "$GIT_USERDIR"
+    "${GIT_USERDIR:-}"
   )
   for DIR in "${DIRS[@]}"; do
-    [[ ! -d "$DIR" ]] && mkdir -p "$DIR"
+    [[ -n "$DIR" && ! -d "$DIR" ]] && mkdir -p "$DIR"
   done
 }
 __directory_assurance

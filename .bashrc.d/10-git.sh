@@ -120,6 +120,64 @@ alias git-commit-tree='git log --graph --pretty=oneline --abbrev-commit'
 git-commit-grep() { git log --oneline | grep "$1" ;}
 
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Convert Git Upstream Remote URL Between SSH and HTTPS
+# Notes:
+#   - Must be run from within a git repo.
+#   - The remote is resolved from the current branch's upstream,
+#     falling back to 'origin', then to the sole configured remote.
+# Usage:
+#   git-set-upstream-https
+#   git-set-upstream-ssh
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+__git_upstream_remote() {
+  local branch remote remotes
+  if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    loggerx ERROR "Not inside a git repository." >&2
+    return 1
+  fi
+  branch=$(git symbolic-ref --short -q HEAD)
+  [[ -n $branch ]] && remote=$(git config --get "branch.${branch}.remote")
+  if [[ -z $remote ]]; then
+    remotes=$(git remote)
+    if grep -qx origin <<< "$remotes"; then
+      remote=origin
+    elif [[ $(grep -c . <<< "$remotes") -eq 1 ]]; then
+      remote=$remotes
+    else
+      loggerx ERROR "Unable to determine upstream remote." >&2
+      return 1
+    fi
+  fi
+  echo "$remote"
+}
+__git_set_upstream_url() {
+  local sed_expr="$1" remote url new_url
+  remote=$(__git_upstream_remote) || return 1
+  url=$(git remote get-url "$remote") || return 1
+  new_url=$(sed -E "$sed_expr" <<< "$url")
+  if [[ $new_url == "$url" ]]; then
+    loggerx INFO "Remote '$remote' unchanged: $url"
+  else
+    git remote set-url "$remote" "$new_url" || return 1
+  fi
+  git remote -v
+}
+git-set-upstream-https() { __git_set_upstream_url 's#^(ssh://)?git@([^:/]+)[:/]#https://\2/#'; }
+git-set-upstream-ssh() { __git_set_upstream_url 's#^https?://([^@/]+@)?([^/]+)/#git@\2:#'; }
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+# Clone (and optionally update) all repositories of a GitHub org/user
+# Notes:
+#   - Runs in parallel with a live status frame and progress bar.
+#   - Existing clones are skipped, or with --pull have their default
+#     branch fast-forwarded without changing the checked-out branch.
+#   - Auth: GH_TOKEN, GITHUB_TOKEN, or 'gh auth token' (needed for private repos).
+# Usage:
+#   git-org-cloner --org <org> [--pull] [-j <threads>] [--dest <dir>] [--https]
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+git-org-cloner() { python3 "$HOME/.bashrc.d/bin/git-org-cloner.py" "$@"; }
+
+# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 # Git Diff
 # Notes:
 #   - Uses pygmentize for syntax highlighting
