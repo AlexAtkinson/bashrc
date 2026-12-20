@@ -11,6 +11,7 @@ Authentication (needed for private repos and higher API rate limits) is taken
 from GH_TOKEN, GITHUB_TOKEN, or `gh auth token`, in that order.
 The token must have access to the private repositories. Git cloning also
 requires SSH or HTTPS credentials with access to those repositories.
+Cloning uses HTTPS by default; pass --ssh to use SSH instead.
 
 Examples:
     git-org-cloner --org AlexAtkinson
@@ -300,7 +301,10 @@ def main():
                         help="fast-forward the default branch of already-cloned repos (checked-out branch is kept)")
     parser.add_argument("-j", "--threads", type=int, default=4, help="parallel workers (default: 4)")
     parser.add_argument("--dest", default=".", help="directory to clone into (default: current directory)")
-    parser.add_argument("--https", action="store_true", help="clone via HTTPS instead of SSH")
+    transport = parser.add_mutually_exclusive_group()
+    transport.add_argument("--https", dest="https", action="store_true", default=True,
+                           help="clone via HTTPS (default)")
+    transport.add_argument("--ssh", dest="https", action="store_false", help="clone via SSH instead of HTTPS")
     parser.add_argument("--no-archived", action="store_true", help="exclude archived repositories")
     args = parser.parse_args()
 

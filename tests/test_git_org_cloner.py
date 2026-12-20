@@ -1,5 +1,6 @@
 import importlib.util
 import sys
+import tempfile
 import unittest
 import urllib.error
 from pathlib import Path
@@ -52,6 +53,33 @@ class ListReposTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as raised:
                 cloner.list_repos("example", "token")
         self.assertIs(raised.exception, error)
+
+
+class CloneTransportTests(unittest.TestCase):
+    def test_transport_options(self):
+        repo = {"name": "example"}
+        for options, https in (([], True), (["--https"], True), (["--ssh"], False)):
+            with self.subTest(options=options), tempfile.TemporaryDirectory() as dest:
+                args = ["git-org-cloner", "--org", "example", "--dest", dest, *options]
+                with patch.object(sys, "argv", args), \
+                     patch.object(cloner, "get_token", return_value="token"), \
+                     patch.object(cloner, "list_repos", return_value=[repo]), \
+                     patch.object(cloner, "run", return_value=0) as run:
+                    self.assertEqual(cloner.main(), 0)
+                self.assertEqual(run.call_args.args[1].https, https)
+
+    def test_clone_uses_selected_url(self):
+        repo = {
+            "name": "example",
+            "clone_url": "https://github.com/example/example.git",
+            "ssh_url": "git@github.com:example/example.git",
+        }
+        for https, url in ((True, repo["clone_url"]), (False, repo["ssh_url"])):
+            with self.subTest(https=https), tempfile.TemporaryDirectory() as dest:
+                with patch.object(cloner, "git", return_value=(0, "", "")) as git:
+                    result = cloner.process_repo(repo, Path(dest), False, https, lambda _: None)
+                self.assertEqual(result.status, "cloned")
+                git.assert_called_once_with(["clone", "--quiet", url, str(Path(dest) / "example")])
 
 
 if __name__ == "__main__":

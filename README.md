@@ -52,6 +52,8 @@ desired. Setup may still access the network to install and update software.
 authenticated user. Authentication is taken from `GH_TOKEN`, `GITHUB_TOKEN`,
 or `gh auth token`, in that order. Git must also have SSH or HTTPS access to
 clone the repositories; without an API token only public repositories are listed.
+Cloning uses HTTPS by default; pass `--ssh` to use SSH instead. The `--https`
+option explicitly selects the default HTTPS transport.
 
 These files are intended to be sourced by the native user rc file. Example implementation in ~/.bashrc:
 

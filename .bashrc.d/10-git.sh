@@ -173,7 +173,7 @@ git-set-upstream-ssh() { __git_set_upstream_url 's#^https?://([^@/]+@)?([^/]+)/#
 #     branch fast-forwarded without changing the checked-out branch.
 #   - Auth: GH_TOKEN, GITHUB_TOKEN, or 'gh auth token' (needed for private repos).
 # Usage:
-#   git-org-cloner --org <org> [--pull] [-j <threads>] [--dest <dir>] [--https]
+#   git-org-cloner --org <org> [--pull] [-j <threads>] [--dest <dir>] [--https | --ssh]
 # ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 git-org-cloner() { python3 "$HOME/.bashrc.d/bin/git-org-cloner.py" "$@"; }
 
