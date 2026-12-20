@@ -9,6 +9,8 @@ branch fast-forwarded without changing the checked-out branch:
 
 Authentication (needed for private repos and higher API rate limits) is taken
 from GH_TOKEN, GITHUB_TOKEN, or `gh auth token`, in that order.
+The token must have access to the private repositories. Git cloning also
+requires SSH or HTTPS credentials with access to those repositories.
 
 Examples:
     git-org-cloner --org AlexAtkinson
@@ -92,8 +94,16 @@ def list_repos(owner, token):
     except urllib.error.HTTPError as err:
         if err.code != 404:
             raise
-    # Not an org; fall back to a user account.
-    return api_get_all(f"/users/{owner}/repos?type=owner", token)
+    # Not an org; combine public repos with accessible private user repos.
+    repos = api_get_all(f"/users/{owner}/repos?type=owner", token)
+    if token:
+        accessible = api_get_all("/user/repos?affiliation=owner,collaborator&visibility=all", token)
+        seen = {repo["id"] for repo in repos}
+        for repo in accessible:
+            if repo["owner"]["login"].lower() == owner.lower() and repo["id"] not in seen:
+                repos.append(repo)
+                seen.add(repo["id"])
+    return repos
 
 
 def git(args, cwd=None):

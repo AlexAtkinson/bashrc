@@ -48,6 +48,11 @@ A one-time setup script must be run after cloning. This script installs the nece
 the repository first if it is missing, and pull it yourself when updates are
 desired. Setup may still access the network to install and update software.
 
+`git-org-cloner --org <owner>` includes private repositories accessible to the
+authenticated user. Authentication is taken from `GH_TOKEN`, `GITHUB_TOKEN`,
+or `gh auth token`, in that order. Git must also have SSH or HTTPS access to
+clone the repositories; without an API token only public repositories are listed.
+
 These files are intended to be sourced by the native user rc file. Example implementation in ~/.bashrc:
 
 ```bash
