@@ -54,6 +54,10 @@ or `gh auth token`, in that order. Git must also have SSH or HTTPS access to
 clone the repositories; without an API token only public repositories are listed.
 Cloning uses HTTPS by default; pass `--ssh` to use SSH instead. The `--https`
 option explicitly selects the default HTTPS transport.
+With `--pull`, the cloner updates GitHub's default branch, or the remote HEAD
+if the default is unavailable. If neither identifies a branch, it updates
+remote `main` and `master` when present. Updates are fast-forward-only and do
+not switch the checked-out branch.
 
 These files are intended to be sourced by the native user rc file. Example implementation in ~/.bashrc:
 

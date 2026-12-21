@@ -3,7 +3,8 @@
 Clone all repositories of a GitHub organization (or user) in parallel.
 
 Existing clones are skipped. With --pull, each existing clone has its default
-branch fast-forwarded without changing the checked-out branch:
+branch fast-forwarded without changing the checked-out branch. If the GitHub
+default and remote HEAD are unavailable, main and master are used if present:
   - If the default branch is checked out: git pull --ff-only
   - Otherwise:                            git fetch <remote> <default>:<default>
 
@@ -145,9 +146,38 @@ def process_repo(repo, dest, pull, use_https, set_action):
 
     set_action("pulling")
     default = repo.get("default_branch")
-    if not default:
-        return Result(name, "skipped", "no default branch")
+    if default:
+        branches = [default]
+    else:
+        rc, refs, err = git(["ls-remote", "--symref", "origin", "HEAD",
+                             "refs/heads/main", "refs/heads/master"], cwd=path)
+        if rc != 0:
+            return Result(name, "failed", f"cannot discover remote branches: {last_line(err)}")
+        lines = [line.split() for line in refs.splitlines()]
+        heads = [parts[1].removeprefix("refs/heads/") for parts in lines
+                 if len(parts) == 3 and parts[0] == "ref:"
+                 and parts[1].startswith("refs/heads/") and parts[2] == "HEAD"]
+        if heads:
+            branches = [heads[0]]
+        else:
+            remote_refs = {parts[1] for parts in lines if len(parts) == 2}
+            branches = [branch for branch in ("main", "master")
+                        if f"refs/heads/{branch}" in remote_refs]
+        if not branches:
+            return Result(name, "skipped", "no default branch or remote main/master")
 
+    results = [update_branch(name, path, branch) for branch in branches]
+    if len(results) == 1:
+        return results[0]
+    status = ("failed" if any(result.status == "failed" for result in results)
+              else "updated" if any(result.status == "updated" for result in results)
+              else "up to date")
+    detail = "; ".join(f"{branch}: {result.status} ({result.detail})"
+                       for branch, result in zip(branches, results))
+    return Result(name, status, detail)
+
+
+def update_branch(name, path, default):
     _, current, _ = git(["symbolic-ref", "--short", "-q", "HEAD"], cwd=path)
     _, remote, _ = git(["config", "--get", f"branch.{default}.remote"], cwd=path)
     remote = remote or "origin"
